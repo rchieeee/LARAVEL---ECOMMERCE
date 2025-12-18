@@ -66,7 +66,7 @@
                 <!-- Profile Image + Name -->
                 <div class="flex items-center space-x-2">
                     @if(Auth::user()->profile_image)
-                        <img src="{{ asset('storage/' . Auth::user()->profile_image) }}" 
+                        <img src="{{ asset(Auth::user()->profile_image) }}" 
                              alt="Profile" 
                              class="w-9 h-9 rounded-full object-cover border-2 border-white">
                     @else

@@ -3,105 +3,162 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Wishlist - Archiora Pets</title>
-  <link href="https://fonts.bunny.net/css?family=poppins:400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-50 font-[Poppins] text-gray-800">
-  <div class="max-w-6xl mx-auto p-8">
-    <div class="flex items-center justify-between mb-8">
-      <h1 class="text-4xl font-extrabold text-pink-600">💖 My Wishlist</h1>
-      <a href="/dashboard" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg">← Back</a>
-    </div>
+<body class="bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 font-[Poppins] text-gray-800 min-h-screen">
 
-    <div id="emptyWishlist" class="bg-white p-8 rounded-lg shadow text-center text-gray-500">
-      Your wishlist is empty. <a href="/dashboard" class="text-orange-600 hover:underline">Start adding items</a>
-    </div>
+<div class="max-w-7xl mx-auto px-6 py-12">
 
-    <div id="wishlistItems" class="grid grid-cols-1 md:grid-cols-3 gap-6 hidden">
-      <!-- items rendered here -->
-    </div>
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-10">
+    <h1 class="text-4xl font-extrabold text-pink-600 flex items-center gap-2">💖 My Wishlist</h1>
+    <a href="/dashboard"
+       class="px-5 py-2.5 bg-white text-orange-600 font-semibold rounded-full shadow hover:shadow-lg hover:scale-105 transition">
+      ← Back to Shop
+    </a>
   </div>
 
-  <script>
-    function getWishlist() { try { return JSON.parse(localStorage.getItem('wishlist') || '[]'); } catch (e) { return []; } }
-    function saveWishlist(list) { localStorage.setItem('wishlist', JSON.stringify(list)); }
-    function getCart() { try { return JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) { return []; } }
-    function saveCart(list) { localStorage.setItem('cart', JSON.stringify(list)); }
+  <!-- Empty State -->
+  <div id="emptyWishlist"
+       class="bg-white/70 backdrop-blur-md p-12 rounded-3xl shadow-xl text-center text-gray-500">
+    <p class="text-lg mb-3">Your wishlist is empty 💔</p>
+    <a href="/dashboard"
+       class="inline-block mt-2 px-6 py-3 bg-orange-500 text-white rounded-full font-semibold hover:bg-orange-600 transition">
+      Start adding items
+    </a>
+  </div>
 
-    function formatPrice(v) {
-      if (v === null || v === undefined) return '₱0.00';
-      const n = Number(v);
-      return n.toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+  <!-- Wishlist Items -->
+  <div id="wishlistItems" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden mt-4"></div>
+
+</div>
+
+<script>
+function formatPrice(v) {
+  if (!v) return '₱0.00';
+  return Number(v).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+}
+
+function loadWishlist() {
+  fetch('/api/wishlist')
+  .then(response => response.json())
+  .then(list => {
+    renderWishlist(list);
+  })
+  .catch(error => {
+    console.error('Error loading wishlist:', error);
+  });
+}
+
+function renderWishlist(list) {
+  const empty = document.getElementById('emptyWishlist');
+  const items = document.getElementById('wishlistItems');
+
+  if (!list.length) {
+    empty.classList.remove('hidden');
+    items.classList.add('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  items.classList.remove('hidden');
+  items.innerHTML = '';
+
+  list.forEach(item => {
+    const div = document.createElement('div');
+    div.className = `
+      bg-white p-6 rounded-3xl shadow-lg hover:shadow-2xl
+      transition-all flex flex-col items-center gap-4
+    `;
+    div.innerHTML = `
+      <div class="w-full h-48 bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl flex items-center justify-center overflow-hidden">
+        <img src="/uploads/products/${escapeHtml(item.product.image)}" alt="${escapeHtml(item.product.name)}" class="max-h-full object-contain transition-transform duration-500 hover:scale-110">
+      </div>
+      <h4 class="text-lg font-bold text-orange-600 text-center">${escapeHtml(item.product.name)}</h4>
+      <p class="text-sm text-gray-500">${escapeHtml(item.product.brand || '')}</p>
+      <p class="text-orange-600 font-bold">${formatPrice(item.product.price)}</p>
+      <div class="flex gap-2 w-full">
+        <button data-id="${escapeAttr(item.id)}"
+          class="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 text-white py-2 rounded-2xl font-semibold hover:from-orange-600 hover:to-orange-700 shadow-lg hover:shadow-xl transition transform hover:scale-105">
+          Add to Cart
+        </button>
+        <button data-id="${escapeAttr(item.id)}"
+          class="bg-red-500 hover:bg-red-600 text-white px-4 rounded-2xl shadow hover:shadow-md transition">
+          ✕
+        </button>
+      </div>
+    `;
+    items.appendChild(div);
+  });
+
+  // Button actions
+  items.querySelectorAll('button').forEach(btn => {
+    if (btn.textContent.includes('Cart')) {
+      btn.addEventListener('click', () => moveToCart(btn.dataset.id));
+    } else {
+      btn.addEventListener('click', () => removeWishlistItem(btn.dataset.id));
     }
+  });
+}
 
-    function renderWishlist() {
-      const list = getWishlist();
-      const empty = document.getElementById('emptyWishlist');
-      const items = document.getElementById('wishlistItems');
+function moveToCart(wishlistId) {
+  // Get the product_id from the wishlist item
+  fetch(`/wishlist`)
+  .then(response => response.json())
+  .then(wishlist => {
+    const item = wishlist.find(w => w.id == wishlistId);
+    if (!item) return;
 
-      if (!list || list.length === 0) {
-        empty.classList.remove('hidden');
-        items.classList.add('hidden');
-        return;
+    // Add to cart
+    fetch('/api/cart/add', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        product_id: item.product_id
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.error) {
+        alert(data.error);
+      } else {
+        // Then remove from wishlist
+        removeWishlistItem(wishlistId);
+        alert('Moved to cart!');
       }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred. Please try again.');
+    });
+  });
+}
 
-      empty.classList.add('hidden');
-      items.classList.remove('hidden');
-      items.innerHTML = '';
-
-      list.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'bg-white p-4 rounded-lg shadow text-center';
-        div.innerHTML = `
-          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="w-full h-48 object-cover rounded mb-3">
-          <h4 class="font-bold text-orange-800">${escapeHtml(item.name)}</h4>
-          <p class="text-sm text-gray-600 mb-2">${escapeHtml(item.brand || '')}</p>
-          <p class="text-orange-600 font-bold mb-3">${formatPrice(item.price)}</p>
-          <div class="flex gap-2">
-            <button data-id="${escapeAttr(item.id)}" class="move-to-cart flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 rounded">Add to Cart</button>
-            <button data-id="${escapeAttr(item.id)}" class="remove-item bg-red-600 hover:bg-red-700 text-white py-2 rounded px-3">✕</button>
-          </div>
-        `;
-        items.appendChild(div);
-      });
-
-      items.querySelectorAll('.move-to-cart').forEach(btn => {
-        btn.addEventListener('click', () => moveToCart(btn.dataset.id));
-      });
-
-      items.querySelectorAll('.remove-item').forEach(btn => {
-        btn.addEventListener('click', () => removeWishlistItem(btn.dataset.id));
-      });
+function removeWishlistItem(id) {
+  fetch(`/api/wishlist/${id}`, {
+    method: 'DELETE',
+    headers: {
+      'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
     }
+  })
+  .then(() => loadWishlist())
+  .catch(error => {
+    console.error('Error:', error);
+    loadWishlist();
+  });
+}
 
-    function moveToCart(id) {
-      const wishlist = getWishlist();
-      const idx = wishlist.findIndex(p => String(p.id) === String(id));
-      if (idx === -1) return;
-      const item = wishlist[idx];
-      item.quantity = 1;
-      const cart = getCart();
-      if (!cart.some(p => String(p.id) === String(id))) {
-        cart.push(item);
-        saveCart(cart);
-      }
-      wishlist.splice(idx, 1);
-      saveWishlist(wishlist);
-      renderWishlist();
-      alert('Moved to cart!');
-    }
+function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escapeAttr(s) { return String(s || '').replace(/"/g, '&quot;'); }
 
-    function removeWishlistItem(id) {
-      const list = getWishlist().filter(p => String(p.id) !== String(id));
-      saveWishlist(list);
-      renderWishlist();
-    }
+document.addEventListener('DOMContentLoaded', loadWishlist);
+</script>
 
-    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-    function escapeAttr(s) { return String(s || '').replace(/"/g, '&quot;'); }
-
-    document.addEventListener('DOMContentLoaded', renderWishlist);
-  </script>
 </body>
 </html>

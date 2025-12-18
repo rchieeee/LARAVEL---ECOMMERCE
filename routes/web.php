@@ -9,6 +9,9 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\WishlistController;
+use App\Http\Controllers\AddressController;
 use App\Http\Controllers\OrderController;
 
 
@@ -236,13 +239,32 @@ Route::middleware('auth')->group(function () {
         return view('user.cart');
     })->name('user.cart');
     Route::get('/wishlist', function () {
-        return view('wishlist');
+        return view('user.wishlist');
     })->name('user.wishlist');
     Route::get('/checkout', fn() => view('user.checkout'))->name('user.checkout');
 
     // Add these new routes for order handling
     Route::post('/order/store', [OrderController::class, 'store'])->name('user.order.store');
     Route::get('/order/confirmation', [OrderController::class, 'confirmation'])->name('user.order.confirmation');
+
+    // Cart routes
+    Route::prefix('api')->group(function () {
+        Route::get('/cart', [CartController::class, 'index'])->name('user.cart.index');
+        Route::post('/cart/add', [CartController::class, 'add'])->name('user.cart.add');
+        Route::put('/cart/{id}', [CartController::class, 'update'])->name('user.cart.update');
+        Route::delete('/cart/{id}', [CartController::class, 'remove'])->name('user.cart.remove');
+
+        // Wishlist routes
+        Route::get('/wishlist', [WishlistController::class, 'index'])->name('user.wishlist.index');
+        Route::post('/wishlist/add', [WishlistController::class, 'add'])->name('user.wishlist.add');
+        Route::delete('/wishlist/{id}', [WishlistController::class, 'remove'])->name('user.wishlist.remove');
+
+        // Address routes
+        Route::get('/addresses', [AddressController::class, 'index'])->name('user.addresses.index');
+        Route::post('/addresses', [AddressController::class, 'store'])->name('user.addresses.store');
+        Route::put('/addresses/{id}', [AddressController::class, 'update'])->name('user.addresses.update');
+        Route::delete('/addresses/{id}', [AddressController::class, 'destroy'])->name('user.addresses.destroy');
+    });
 });
 
 Route::middleware(['auth:admin'])->group(function () {

@@ -11,10 +11,7 @@
             <!-- Profile Preview -->
             <img id="profilePreview"
                 src="{{ Auth::user()->profile_image 
-                    ? asset('storage/' . Auth::user()->profile_image)
-                    : asset('images/default-profile.png') }}"
-                alt="Profile Picture"
-                class="w-28 h-28 rounded-full object-cover border-2 border-orange-400 shadow">
+                    ? asset(Auth::user()->profile_image)
 
             <!-- File Upload -->
             <div class="text-left">

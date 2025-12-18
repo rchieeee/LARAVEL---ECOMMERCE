@@ -5,6 +5,9 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Cart;
+use App\Models\Payment;
+use App\Models\Shipping;
 
 class OrderController extends Controller
 {
@@ -14,6 +17,7 @@ class OrderController extends Controller
             'billing.fullName' => 'required|string',
             'billing.email' => 'required|email',
             'billing.address' => 'required|string',
+            'address_id' => 'required|exists:addresses,id',
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|integer|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -71,6 +75,25 @@ class OrderController extends Controller
                 $oi['order_id'] = $order->id;
                 OrderItem::create($oi);
             }
+
+            // Create payment record
+            Payment::create([
+                'order_id' => $order->id,
+                'payment_method' => $request->input('payment.method'),
+                'status' => 'pending', // or 'completed' based on your logic
+                'amount' => $total
+            ]);
+
+            // Create shipping record
+            Shipping::create([
+                'order_id' => $order->id,
+                'address_id' => $request->input('address_id'),
+                'status' => 'pending',
+                'shipping_cost' => $shipping
+            ]);
+
+            // Clear the user's cart after successful order
+            Cart::where('user_id', $user->id)->delete();
 
             DB::commit();
             return response()->json(['success' => true, 'order_id' => $order->id], 201);

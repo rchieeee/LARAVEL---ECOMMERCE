@@ -75,22 +75,21 @@ class ProfileController extends Controller
         return redirect()->route('login'); // or abort(403)
     }
 
-    // Debug line (uncomment to inspect): dd($request->file('profile_image'));
-
     // Delete old image if it exists
-    if ($user->profile_image && Storage::disk('public')->exists($user->profile_image)) {
-        Storage::disk('public')->delete($user->profile_image);
+    if ($user->profile_image && file_exists(public_path($user->profile_image))) {
+        unlink(public_path($user->profile_image));
     }
 
-    // Store new image in storage/app/public/profile_images
-    $path = $request->file('profile_image')->store('profile_images', 'public');
+    // Generate unique filename
+    $filename = time() . '_' . $user->id . '.' . $request->file('profile_image')->getClientOriginalExtension();
 
-    // Update DB
-    $user->profile_image = $path;
+    // Move to public/profile_images
+    $request->file('profile_image')->move(public_path('profile_images'), $filename);
+
+    // Update DB with relative path
+    $user->profile_image = 'profile_images/' . $filename;
     $user->save();
 
-    // Use the same session key you check in the view. 
-    // I'm returning 'status' => 'profile-image-updated' to match earlier examples.
     return back()->with('status', 'profile-image-updated');
 }
 
