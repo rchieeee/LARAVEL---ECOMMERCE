@@ -32,14 +32,17 @@
             <a href="#categories" class="text-orange-100 hover:text-white transition">Categories</a>
             <a href="#products" class="text-orange-100 hover:text-white transition">Shop</a>
             <a href="#contact" class="text-orange-100 hover:text-white transition">Contact</a>
+            
 
             <!-- ...existing navbar code... -->
 <nav class="flex items-center gap-4">
-  <a href="{{ route('user.cart') }}" class="relative text-orange-600 hover:text-orange-700">
-    🛒 Cart
-    <span id="cartCount" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">0</span>
+
+<a href="{{ route('user.wishlist') }}" class="text-orange-100 hover:text-white transition">Wishlist</a>
+  <a href="{{ route('user.cart') }}" class="text-orange-100 hover:text-white transition">
+    Cart
+    <!-- <span id="cartCount" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">0</span> -->
   </a>
-  <a href="{{ route('user.wishlist') }}" class="text-pink-600 hover:text-pink-700">💖 Wishlist</a>
+  
 </nav>
 
 <script>
